@@ -1,0 +1,54 @@
+# Build SG Tools for every Revit version on GitHub's computers.
+#
+# GitHub runs this by itself whenever code arrives, so a mistake that
+# stops the build (a typo in the .csproj, C# that Revit 2024's older
+# C# 7.3 does not accept) shows up as a red cross on the pull request,
+# before it is merged. No Revit is needed: the Revit API comes from
+# NuGet, as it does on Sonu's computer.
+
+name: Build
+
+# When to run: on every pull request, on every push to main, and by
+# hand from the Actions tab ("Run workflow").
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# The build only reads the code; it may not change the repo.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Revit add-ins use WPF, which builds only on Windows.
+    runs-on: windows-latest
+
+    # Run the same job four times, once per Revit version, side by side.
+    # fail-fast: false lets the other three finish when one fails, so
+    # the pull request shows exactly which versions are broken.
+    strategy:
+      fail-fast: false
+      matrix:
+        revit: [2024, 2025, 2026, 2027]
+
+    name: Revit ${{ matrix.revit }}
+
+    steps:
+      # 1. Download this repo's code onto GitHub's computer.
+      - uses: actions/checkout@v7
+
+      # 2. Install the .NET 10 SDK, the same one Sonu uses. It also
+      #    builds the .NET 8 (2025, 2026) and .NET Framework 4.8 (2024)
+      #    versions.
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      # 3. Build, the same way as on Sonu's computer. Release is what the
+      #    installer ships. SkipRevitCopy=true: there is no Revit here
+      #    to copy the add-in into.
+      - name: Build for Revit ${{ matrix.revit }}
+        working-directory: SGTools
+        run: dotnet build -c Release -p:RevitVersion=${{ matrix.revit }} -p:SkipRevitCopy=true
