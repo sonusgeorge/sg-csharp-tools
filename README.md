@@ -66,6 +66,34 @@ All the changes are one undo step. Legends and schedules are skipped, and number
 
 **Tested in:** Revit 2024 and Revit 2027, in full. Written to be compatible with Revit 2025 and 2026: it builds for both, but I haven't run it in them yet.
 
+### Move to View
+
+**Ribbon:** SG Tools 2.0 tab, Sheets panel
+
+**The problem.** While annotating a sheet, it's easy to draw a text note or a detail line on the sheet itself instead of inside the view. It looks right until the view is moved: then the annotation stays behind. Fixing it by hand means cutting it, activating the view, pasting it aligned and checking the position, and a line drawn at paper size has to be redrawn at the view's scale.
+
+**What the tool does.** It moves text notes and detail lines from the sheet into the view you click, in the same place on the paper and at the same printed size. From then on they move with the view.
+
+It behaves the same as the pyRevit version; the [section there](https://github.com/sonusgeorge/sg-pyrevit-tools#move-to-view) describes it in more detail.
+
+**How to use it**
+
+1. Open the sheet and select the annotations. Or click **Move to View** first, select them, and click **Finish**.
+2. Click the view to move them into.
+3. A teal banner at the top of the drawing area says how many were moved, then closes by itself.
+
+All the changes are one undo step.
+
+**Good to know**
+
+- Only text notes and detail lines (including arcs, circles and splines) drawn on the sheet itself can be picked. Dimensions, tags and revision clouds aren't moved.
+- It works with plan, section, elevation, detail and drafting views, also when the viewport is rotated on the sheet. Legends, 3D views and views with a split crop region are refused with a message.
+- You always click the target view yourself. Viewports can overlap, so the tool doesn't guess.
+- If an annotation lies outside the view's box on the sheet, the tool asks before moving it, because inside the view the crop region may hide it.
+- Text notes keep their type, formatting and leaders, and lines keep their line style. A 10 mm line on the sheet becomes a 1000 mm line in a 1:100 view, so it still prints 10 mm long.
+
+**Tested in:** Revit 2027, in full. Written to be compatible with Revit 2024, 2025 and 2026: it builds for all three, but I haven't run it in them yet.
+
 ## The same tool, two ways
 
 | | pyRevit | C# |
@@ -90,7 +118,7 @@ SGTools/
   SGTools.addin       the manifest Revit reads at startup
   App.cs              runs at startup; builds the tab, panels and buttons
   Icons.cs            loads button pictures out of the dll
-  Commands/           one class per tool, plus Viewports.cs, the Detail Number code both tools share
+  Commands/           one class per tool, the selection filters, and Viewports.cs, the viewport code the tools share
   Dialogs/            windows: a .xaml layout plus its .xaml.cs logic
   Styles/             the shared SG Tools colours and styles
   Resources/          button pictures
@@ -188,9 +216,18 @@ You also need [Inno Setup 6](https://jrsoftware.org/isinfo.php). The version num
 - An empty `catch` usually hides a mistake. Here it is on purpose: if the remembered choice can't be read or saved, the tool carries on with the default, and a comment says why.
 - The compiler names the line where it got confused, not always the line with the mistake. "`}` expected" came from a replacement that had swallowed the end of the method above it, and "already defined in this scope" from an old line left behind under its replacement.
 
+### Rebuilding a third tool: Move to View
+
+- A finished, fully tested pyRevit tool ports almost line for line. The fixes its stress test found (drafting views, rotated viewports, plans above level 0) came across with it, so they didn't have to be found again.
+- The sheet-to-model conversion went into the shared `Viewports.cs`, because a later tool (Change Scale) needs the same conversion.
+- Before writing any code, every Revit API member the tool uses was looked up in the API reference files of all four versions. A member can look missing when it lives on a parent class: a text note's `Coord` belongs to `TextElement`, and a detail line's `GeometryCurve` to `CurveElement`.
+- C# needs a few small extras that Python does not: two `is` checks instead of `isinstance` with a list of types, a counting loop instead of `zip`, `1.0 / scale` instead of `1 / scale` (whole numbers divide to 0), and `.First()` to take the one id `CopyElements` returns.
+- `annotation is TextNote note` checks the type and names the result in one step.
+- `Transaction.Commit()` returns a status. The tool checks it, because Revit can refuse a change without raising an error.
+
 ## How these tools are made
 
-I plan each tool and decide how it should behave, and an AI assistant (Claude) helps with the code: it explains each piece, and I type it in myself, one small piece at a time, building and testing in Revit as I go. I don't move on until I can explain what every part does. The first C# version of View Number + Title was written by the assistant; I then rebuilt it from a blank folder this way, starting with the project file and a Hello button. Auto Number Views was built this way from the start: the logic in three rounds, then the window, the remembered choice, the banner and the tooltip, each tested in Revit before the next. The steps are adapted from Erik Frits's PROCESS framework for pyRevit tools.
+I plan each tool and decide how it should behave, and an AI assistant (Claude) helps with the code: it explains each piece, and I type it in myself, one small piece at a time, building and testing in Revit as I go. I don't move on until I can explain what every part does. The first C# version of View Number + Title was written by the assistant; I then rebuilt it from a blank folder this way, starting with the project file and a Hello button. Auto Number Views was built this way from the start: the logic in three rounds, then the window, the remembered choice, the banner and the tooltip, each tested in Revit before the next. From Move to View on, the assistant writes the code files itself, one file at a time, and explains each piece in plain language before the next; I ask about anything unclear and run every build and test in Revit. The steps are adapted from Erik Frits's PROCESS framework for pyRevit tools.
 
 ## Licence
 
