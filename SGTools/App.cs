@@ -49,6 +49,26 @@ namespace SGTools
                 "Version 1.0 (November 2026). Tested in Revit 2024 and 2027. Press F1 for the full guide.",
                 "https://github.com/sonusgeorge/sg-csharp-tools#auto-number-views");
 
+            AddButton(panel, "MoveToView", "Move to\nView",
+                typeof(MoveToViewCommand), "move-to-view",
+                "Move annotations drawn on a sheet into the view underneath.",
+                "Text notes and detail lines drawn on the sheet by mistake stay behind " +
+                "when the view is moved. This tool moves them into the view, in the same " +
+                "place on the paper and at the same printed size, so from then on they " +
+                "move with the view.\n\n" +
+                "1. Open the sheet and select the annotations. Or click this button " +
+                "first, select them, then click Finish.\n" +
+                "2. Click the view to move them into.\n" +
+                "3. A teal banner says how many were moved.\n\n" +
+                "Only text notes and detail lines drawn on the sheet itself can be picked. " +
+                "Works with plan, section, elevation, detail and drafting views, but not " +
+                "with a view whose crop region is split. If an annotation lies outside the " +
+                "view, you are asked first: the view's crop region may hide it. Text notes " +
+                "keep their type and leaders, lines keep their style. Everything is one " +
+                "undo step.\n\n" +
+                "Version 1.0 (December 2026). Not yet tested. Press F1 for the full guide.",
+                "https://github.com/sonusgeorge/sg-csharp-tools#move-to-view");
+
             // Revit's light/dark theme can change while it runs.
             // When it does, run OnThemeChanged.
             application.ThemeChanged += OnThemeChanged;
